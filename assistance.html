@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Internal AI Assistant</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        padding: 40px;
+        max-width: 900px;
+        width: 100%;
+        backdrop-filter: blur(10px);
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 35px;
+      }
+
+      .header h1 {
+        color: #2d3748;
+        font-size: 2.4rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .header p {
+        color: #718096;
+        font-size: 1.1rem;
+        font-weight: 400;
+      }
+
+      .config-section {
+        margin-bottom: 35px;
+        padding: 25px;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .config-section h3 {
+        color: #2d3748;
+        margin-bottom: 20px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .config-section h3::before {
+        content: "⚙️";
+        font-size: 1.1rem;
+      }
+
+      .input-group {
+        margin-bottom: 25px;
+      }
+
+      .input-group label {
+        display: block;
+        margin-bottom: 10px;
+        color: #4a5568;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+
+      .api-key-input {
+        width: 100%;
+        padding: 14px 18px;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        font-family: "SF Mono", Monaco, monospace;
+        background: white;
+      }
+
+      .api-key-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        transform: translateY(-1px);
+      }
+
+      .upload-section {
+        margin-bottom: 25px;
+      }
+
+      .file-upload-area {
+        border: 2px dashed #cbd5e0;
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: white;
+        position: relative;
+      }
+
+      .file-upload-area:hover {
+        border-color: #667eea;
+        background: #f7fafc;
+      }
+
+      .file-upload-area.dragover {
+        border-color: #667eea;
+        background: linear-gradient(
+          135deg,
+          rgba(102, 126, 234, 0.1) 0%,
+          rgba(118, 75, 162, 0.1) 100%
+        );
+        transform: scale(1.02);
+      }
+
+      .upload-icon {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        color: #a0aec0;
+      }
+
+      .upload-text {
+        color: #4a5568;
+        font-size: 1.1rem;
+        font-weight: 500;
+      }
+
+      .upload-subtext {
+        color: #718096;
+        font-size: 0.9rem;
+        margin-top: 5px;
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .uploaded-files {
+        margin-top: 20px;
+      }
+
+      .file-item {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.2s ease;
+      }
+
+      .file-item:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      .file-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .file-icon {
+        font-size: 1.5rem;
+      }
+
+      .file-details h4 {
+        color: #2d3748;
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .file-details p {
+        color: #718096;
+        font-size: 0.8rem;
+        margin-top: 2px;
+      }
+
+      .remove-file {
+        background: #fed7d7;
+        color: #c53030;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .remove-file:hover {
+        background: #feb2b2;
+      }
+
+      .qa-section {
+        margin-bottom: 25px;
+      }
+
+      .question-input {
+        width: 100%;
+        padding: 18px 24px;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        font-size: 1.1rem;
+        margin-bottom: 25px;
+        transition: all 0.3s ease;
+        background: white;
+      }
+
+      .question-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        transform: translateY(-2px);
+      }
+
+      .ask-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 18px 36px;
+        border-radius: 16px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .ask-button::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.2),
+          transparent
+        );
+        transition: left 0.5s;
+      }
+
+      .ask-button:hover:not(:disabled)::before {
+        left: 100%;
+      }
+
+      .ask-button:hover:not(:disabled) {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+      }
+
+      .ask-button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .answer-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #f1f3f4 100%);
+        border: 1px solid #e9ecef;
+        border-radius: 16px;
+        padding: 30px;
+        min-height: 150px;
+        display: none;
+        position: relative;
+      }
+
+      .answer-section.show {
+        display: block;
+        animation: slideIn 0.4s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .answer-content {
+        color: #495057;
+        font-size: 1rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
+      }
+
+      .loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d;
+        font-style: italic;
+        font-weight: 500;
+      }
+
+      .loading::before {
+        content: "";
+        width: 24px;
+        height: 24px;
+        border: 3px solid #e9ecef;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 12px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error {
+        color: #dc3545;
+        background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+        border: 1px solid #f5c6cb;
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 15px;
+        font-weight: 500;
+      }
+
+      .success {
+        color: #155724;
+        background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        border: 1px solid #c3e6cb;
+        border-radius: 10px;
+        padding: 16px;
+        margin-top: 15px;
+        font-weight: 500;
+      }
+
+      .processing-status {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        color: #856404;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 10px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          padding: 25px;
+          margin: 15px;
+        }
+
+        .header h1 {
+          font-size: 2rem;
+        }
+
+        .config-section {
+          padding: 20px;
+        }
+
+        .question-input {
+          padding: 15px 18px;
+        }
+
+        .ask-button {
+          padding: 15px 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Internal AI Assistant</h1>
+        <p>Upload your documents and ask questions about company processes</p>
+      </div>
+
+      <div class="config-section">
+        <h3>Configuration</h3>
+        <div class="input-group">
+          <label for="apiKey">OpenAI API Key:</label>
+          <input
+            type="password"
+            id="apiKey"
+            class="api-key-input"
+            placeholder="sk-..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="upload-section">
+          <label>Upload Company Documents (PDF/Word):</label>
+          <div class="file-upload-area" id="uploadArea">
+            <div class="upload-icon">📄</div>
+            <div class="upload-text">Click to upload or drag files here</div>
+            <div class="upload-subtext">
+              Supports PDF and Word (.docx) files
+            </div>
+          </div>
+          <input
+            type="file"
+            id="fileInput"
+            class="file-input"
+            multiple
+            accept=".pdf,.docx"
+          />
+          <div id="uploadedFiles" class="uploaded-files"></div>
+          <div id="processingStatus"></div>
+        </div>
+      </div>
+
+      <div class="qa-section">
+        <input
+          type="text"
+          id="question"
+          class="question-input"
+          placeholder="Ask about company processes... e.g., 'What's our refund policy?'"
+          autocomplete="off"
+        />
+
+        <button id="askButton" class="ask-button">Ask Question</button>
+      </div>
+
+      <div id="answerSection" class="answer-section">
+        <div id="answerContent" class="answer-content"></div>
+      </div>
+    </div>
+
+    <!-- PDF.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Mammoth.js for Word documents -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <script>
+      class InternalAIAssistant {
+        constructor() {
+          this.apiKey = "";
+          this.documents = [];
+          this.documentContent = "";
+          this.initializeEventListeners();
+          this.setupPDFJS();
+        }
+
+        setupPDFJS() {
+          if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc =
+              "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          }
+        }
+
+        initializeEventListeners() {
+          const apiKeyInput = document.getElementById("apiKey");
+          const uploadArea = document.getElementById("uploadArea");
+          const fileInput = document.getElementById("fileInput");
+          const questionInput = document.getElementById("question");
+          const askButton = document.getElementById("askButton");
+
+          // API Key handling
+          apiKeyInput.addEventListener("input", (e) => {
+            this.apiKey = e.target.value.trim();
+          });
+
+          // File upload handling
+          uploadArea.addEventListener("click", () => fileInput.click());
+          uploadArea.addEventListener(
+            "dragover",
+            this.handleDragOver.bind(this)
+          );
+          uploadArea.addEventListener(
+            "dragleave",
+            this.handleDragLeave.bind(this)
+          );
+          uploadArea.addEventListener("drop", this.handleDrop.bind(this));
+          fileInput.addEventListener(
+            "change",
+            this.handleFileSelect.bind(this)
+          );
+
+          // Question handling
+          askButton.addEventListener("click", () => this.handleQuestion());
+          questionInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+              this.handleQuestion();
+            }
+          });
+        }
+
+        handleDragOver(e) {
+          e.preventDefault();
+          document.getElementById("uploadArea").classList.add("dragover");
+        }
+
+        handleDragLeave(e) {
+          e.preventDefault();
+          document.getElementById("uploadArea").classList.remove("dragover");
+        }
+
+        handleDrop(e) {
+          e.preventDefault();
+          document.getElementById("uploadArea").classList.remove("dragover");
+          const files = Array.from(e.dataTransfer.files);
+          this.processFiles(files);
+        }
+
+        handleFileSelect(e) {
+          const files = Array.from(e.target.files);
+          this.processFiles(files);
+        }
+
+        async processFiles(files) {
+          const statusDiv = document.getElementById("processingStatus");
+          statusDiv.innerHTML =
+            '<div class="processing-status">Processing files...</div>';
+
+          for (const file of files) {
+            if (this.isValidFile(file)) {
+              try {
+                const content = await this.extractTextFromFile(file);
+                this.addDocument(file, content);
+              } catch (error) {
+                console.error(`Error processing ${file.name}:`, error);
+                this.showError(
+                  `Failed to process ${file.name}: ${error.message}`
+                );
+              }
+            } else {
+              this.showError(`Unsupported file type: ${file.name}`);
+            }
+          }
+
+          this.updateDocumentContent();
+          this.displayUploadedFiles();
+          statusDiv.innerHTML =
+            this.documents.length > 0
+              ? '<div class="success">Files processed successfully!</div>'
+              : "";
+        }
+
+        isValidFile(file) {
+          const validTypes = [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          ];
+          return (
+            validTypes.includes(file.type) ||
+            file.name.toLowerCase().endsWith(".pdf") ||
+            file.name.toLowerCase().endsWith(".docx")
+          );
+        }
+
+        async extractTextFromFile(file) {
+          if (
+            file.type === "application/pdf" ||
+            file.name.toLowerCase().endsWith(".pdf")
+          ) {
+            return await this.extractTextFromPDF(file);
+          } else if (
+            file.type ===
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+            file.name.toLowerCase().endsWith(".docx")
+          ) {
+            return await this.extractTextFromWord(file);
+          }
+          throw new Error("Unsupported file type");
+        }
+
+        async extractTextFromPDF(file) {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          let textContent = "";
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const pageText = content.items.map((item) => item.str).join(" ");
+            textContent += pageText + "\n\n";
+          }
+
+          return textContent.trim();
+        }
+
+        async extractTextFromWord(file) {
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          return result.value;
+        }
+
+        addDocument(file, content) {
+          const document = {
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: file.size,
+            content: content,
+            type: file.type,
+          };
+          this.documents.push(document);
+        }
+
+        updateDocumentContent() {
+          this.documentContent = this.documents
+            .map((doc) => `Document: ${doc.name}\n${doc.content}\n\n---\n\n`)
+            .join("");
+        }
+
+        displayUploadedFiles() {
+          const container = document.getElementById("uploadedFiles");
+          container.innerHTML = "";
+
+          this.documents.forEach((doc) => {
+            const fileItem = document.createElement("div");
+            fileItem.className = "file-item";
+
+            const fileIcon = doc.name.toLowerCase().endsWith(".pdf")
+              ? "📄"
+              : "📝";
+            const fileSize = this.formatFileSize(doc.size);
+
+            fileItem.innerHTML = `
+                        <div class="file-info">
+                            <span class="file-icon">${fileIcon}</span>
+                            <div class="file-details">
+                                <h4>${doc.name}</h4>
+                                <p>${fileSize} • Processed</p>
+                            </div>
+                        </div>
+                        <button class="remove-file" onclick="assistant.removeDocument('${doc.id}')">Remove</button>
+                    `;
+
+            container.appendChild(fileItem);
+          });
+        }
+
+        removeDocument(docId) {
+          this.documents = this.documents.filter((doc) => doc.id != docId);
+          this.updateDocumentContent();
+          this.displayUploadedFiles();
+        }
+
+        formatFileSize(bytes) {
+          if (bytes === 0) return "0 Bytes";
+          const k = 1024;
+          const sizes = ["Bytes", "KB", "MB", "GB"];
+          const i = Math.floor(Math.log(bytes) / Math.log(k));
+          return (
+            parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
+          );
+        }
+
+        async handleQuestion() {
+          const questionInput = document.getElementById("question");
+          const askButton = document.getElementById("askButton");
+          const answerSection = document.getElementById("answerSection");
+          const answerContent = document.getElementById("answerContent");
+
+          const question = questionInput.value.trim();
+
+          // Validation
+          if (!this.apiKey) {
+            this.showError("Please enter your OpenAI API key");
+            return;
+          }
+
+          if (!question) {
+            this.showError("Please enter a question");
+            return;
+          }
+
+          if (!this.documentContent) {
+            this.showError("Please upload at least one document first");
+            return;
+          }
+
+          // Show loading state
+          askButton.disabled = true;
+          askButton.textContent = "Processing...";
+          answerSection.classList.add("show");
+          answerContent.innerHTML =
+            '<div class="loading">Searching through your documents...</div>';
+
+          try {
+            const answer = await this.queryOpenAI(question);
+            answerContent.textContent = answer;
+            questionInput.value = "";
+          } catch (error) {
+            this.showError(`Error: ${error.message}`);
+            answerSection.classList.remove("show");
+          } finally {
+            askButton.disabled = false;
+            askButton.textContent = "Ask Question";
+          }
+        }
+
+        async queryOpenAI(question) {
+          const systemPrompt = `You are an internal knowledge assistant. Answer employee questions based ONLY on the provided company documents. If the answer is not in the documents, reply: "Sorry, I couldn't find this in our docs."
+
+Company Documents:
+${this.documentContent}`;
+
+          try {
+            const response = await fetch(
+              "https://api.openai.com/v1/chat/completions",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${this.apiKey}`,
+                },
+                body: JSON.stringify({
+                  model: "gpt-4o",
+                  messages: [
+                    {
+                      role: "system",
+                      content: systemPrompt,
+                    },
+                    {
+                      role: "user",
+                      content: question,
+                    },
+                  ],
+                  max_tokens: 800,
+                  temperature: 0.1,
+                }),
+              }
+            );
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({}));
+              throw new Error(
+                errorData.error?.message ||
+                  `HTTP ${response.status}: ${response.statusText}`
+              );
+            }
+
+            const data = await response.json();
+
+            if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+              throw new Error("Invalid response from OpenAI API");
+            }
+
+            return data.choices[0].message.content.trim();
+          } catch (error) {
+            console.error("OpenAI API Error:", error);
+            throw error;
+          }
+        }
+
+        showError(message) {
+          const answerSection = document.getElementById("answerSection");
+          const answerContent = document.getElementById("answerContent");
+
+          answerSection.classList.add("show");
+          answerContent.innerHTML = `<div class="error">${message}</div>`;
+        }
+      }
+
+      // Initialize the application
+      let assistant;
+      document.addEventListener("DOMContentLoaded", () => {
+        assistant = new InternalAIAssistant();
+      });
+    </script>
+  </body>
+</html>
